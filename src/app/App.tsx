@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   ChevronRight,
@@ -12,17 +12,24 @@ import {
   X,
 } from "lucide-react";
 import {
+  ARCHIVE_CATEGORIES,
+  ARCHIVE_SUBCATEGORIES,
+  ARCHIVE_SUBSUBCATEGORIES,
   CANONICAL_CATEGORIES,
   PROJECTS,
   UNIQUE_TECHNOLOGIES,
-  type CanonicalCategory,
+  getLatestShelfProjects,
+  matchesArchiveHierarchy,
+  sortWithNewFirst,
+  type ArchiveCategory,
   type Project,
+  type ProjectStatus,
 } from "./data/projects";
 import { StoreShelf } from "./components/StoreShelf";
 import { ProjectDetailModal, StatusPill } from "./components/ProjectDetailModal";
+import { ProjectClockWidget } from "./components/ProjectClockWidget";
 
 type SortOption = "featured" | "newest" | "az";
-type ArchiveCategoryFilter = "All" | CanonicalCategory | "Archived";
 
 const INITIAL_ARCHIVE_COUNT = 9;
 const LOAD_MORE_STEP = 12;
@@ -40,18 +47,18 @@ const PERSONAL = {
 };
 
 const CATEGORY_STRIP: Array<{
-  id: ArchiveCategoryFilter;
+  id: ArchiveCategory;
   label: string;
   thumbnail: string;
   targetSection?: string;
 }> = [
-  { id: "All", label: "All Projects", thumbnail: "/project.png", targetSection: "archive" },
-  { id: "Deep Learning", label: "Deep Learning", thumbnail: "/imagenet home page.png", targetSection: "ml-dl" },
-  { id: "Machine Learning", label: "Machine Learning", thumbnail: "/house-price.png", targetSection: "ml-dl" },
-  { id: "Applied AI", label: "Applied AI", thumbnail: "/landing page.png", targetSection: "applied-ai" },
-  { id: "Automation", label: "Automation", thumbnail: "/automation.png", targetSection: "automation-web" },
-  { id: "Web & Mobile", label: "Web & Mobile", thumbnail: "/Postify.png", targetSection: "web-mobile" },
-  { id: "Archived", label: "Archived", thumbnail: "/digits.png", targetSection: "archive" },
+  { id: "All Projects", label: "All Projects", thumbnail: "/project.png", targetSection: "archive" },
+  { id: "Deep Learning", label: "Deep Learning", thumbnail: "/navbar assets/deep learning.webp", targetSection: "ml-dl" },
+  { id: "Machine Learning", label: "Machine Learning", thumbnail: "/navbar assets/machine learning.jpg", targetSection: "ml-dl" },
+  { id: "Applied AI", label: "Applied AI", thumbnail: "/navbar assets/appied ai.jpg", targetSection: "applied-ai" },
+  { id: "Automation", label: "Automation", thumbnail: "/navbar assets/automation.jpg", targetSection: "automation-web" },
+  { id: "Web & Mobile", label: "Web & Mobile", thumbnail: "/navbar assets/web and app.jpg", targetSection: "web-mobile" },
+  { id: "Experiments", label: "Experiments", thumbnail: "/navbar assets/archeive.jpg", targetSection: "archive" },
 ];
 
 const LATEST_CARD_THEMES: Record<string, { bg: string; dark?: boolean }> = {
@@ -108,7 +115,7 @@ function LatestEditorialCard({
 
   return (
     <article
-      className={`group relative flex h-[450px] w-[310px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[18px] border border-[#E5E7EB]/80 p-6 shadow-[0_4px_20px_rgba(0,0,0,0.05)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-[0_14px_34px_rgba(0,0,0,0.10)] sm:h-[470px] sm:w-[370px] sm:p-7 ${theme.bg}`}
+      className={`hover-red-wash group relative flex h-[450px] w-[310px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[18px] border border-[#E5E7EB]/80 p-6 shadow-[0_4px_20px_rgba(0,0,0,0.05)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-[#FF3B30]/35 hover:shadow-[0_14px_34px_rgba(255,59,48,0.12)] sm:h-[470px] sm:w-[370px] sm:p-7 ${theme.bg}`}
     >
       <div>
         <div
@@ -200,7 +207,7 @@ function StoreProjectCard({
   onInspect: (p: Project) => void;
 }) {
   return (
-    <article className="group relative flex w-[285px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[18px] border border-[#E5E7EB]/90 bg-white p-5 shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-[#C7C7CC] hover:shadow-[0_14px_32px_rgba(0,0,0,0.09)] sm:w-[308px] sm:p-6">
+    <article className="hover-red-wash group relative flex w-[285px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[18px] border border-[#E5E7EB]/90 bg-white p-5 shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-[#FF3B30]/35 hover:shadow-[0_14px_32px_rgba(255,59,48,0.11)] sm:w-[308px] sm:p-6">
       <div>
         <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F5F5F7]">
           <img
@@ -306,7 +313,7 @@ function ShelfIntroCard({
 }) {
   return (
     <article
-      className={`group relative flex w-[285px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[18px] p-6 shadow-[0_4px_20px_rgba(0,0,0,0.06)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-[0_14px_34px_rgba(0,0,0,0.11)] sm:w-[320px] sm:p-7 ${bgClass}`}
+      className={`hover-red-wash group relative flex w-[285px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[18px] p-6 shadow-[0_4px_20px_rgba(0,0,0,0.06)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-[0_14px_34px_rgba(255,59,48,0.12)] sm:w-[320px] sm:p-7 ${bgClass}`}
     >
       <div>
         <div
@@ -363,64 +370,94 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [query, setQuery] = useState("");
-  const [activeCategory, setActiveCategory] = useState<ArchiveCategoryFilter>("All");
+  const [activeCategory, setActiveCategory] = useState<ArchiveCategory>("All Projects");
+  const [activeSubFilter, setActiveSubFilter] = useState<string>("All");
+  const [activeSubSubFilter, setActiveSubSubFilter] = useState<string>("All");
+  const [activeStatus, setActiveStatus] = useState<"All" | ProjectStatus>("All");
   const [activeTech, setActiveTech] = useState<string>("All");
   const [sortBy, setSortBy] = useState<SortOption>("featured");
   const [visibleCount, setVisibleCount] = useState(INITIAL_ARCHIVE_COUNT);
+  const [portfolioSrcDoc, setPortfolioSrcDoc] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const latestProjects = useMemo(() => {
-    const featuredIds = [
-      "pawvision-ai",
-      "imagenet-vision",
-      "house-price-prediction",
-      "deep-sentinel",
-      "polyglot-proxy-agent",
-      "climate-guardian-ai",
-    ];
-    return featuredIds
-      .map((id) => PROJECTS.find((p) => p.id === id))
-      .filter((p): p is Project => Boolean(p));
+  // Fetch live personal portfolio and force light theme inside preview regardless of OS dark preference
+  useEffect(() => {
+    let cancelled = false;
+    fetch(PERSONAL.portfolioUrl)
+      .then((res) => (res.ok ? res.text() : Promise.reject(new Error("Failed"))))
+      .then((html) => {
+        if (cancelled) return;
+        const patched = html
+          .replace("<head>", '<head><base href="https://vinaysingh-05.github.io/portfolio/" />')
+          .replace(
+            "const isDark = saved === 'dark' || (saved === null && prefersDark);",
+            "const isDark = false;"
+          );
+        setPortfolioSrcDoc(patched);
+      })
+      .catch(() => {
+        // Fallback to direct URL if offline
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  const latestProjects = useMemo(() => getLatestShelfProjects(PROJECTS), []);
 
   const mlAndDlProjects = useMemo(
     () =>
-      PROJECTS.filter(
-        (p) =>
-          (p.category === "Deep Learning" || p.category === "Machine Learning") &&
-          p.status !== "Archived"
+      sortWithNewFirst(
+        PROJECTS.filter(
+          (p) =>
+            p.category === "Deep Learning" || p.category === "Machine Learning"
+        )
       ),
     []
   );
 
   const appliedAiProjects = useMemo(
-    () => PROJECTS.filter((p) => p.category === "Applied AI"),
+    () => sortWithNewFirst(PROJECTS.filter((p) => p.category === "Applied AI")),
     []
   );
 
   const automationProjects = useMemo(
-    () => PROJECTS.filter((p) => p.category === "Automation"),
+    () => sortWithNewFirst(PROJECTS.filter((p) => p.category === "Automation")),
     []
   );
 
   const webMobileProjects = useMemo(
-    () => PROJECTS.filter((p) => p.category === "Web & Mobile"),
+    () => sortWithNewFirst(PROJECTS.filter((p) => p.category === "Web & Mobile")),
     []
   );
 
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = {
-      All: PROJECTS.length,
-      Archived: PROJECTS.filter((p) => p.status === "Archived").length,
-    };
-    for (const cat of CANONICAL_CATEGORIES) {
-      counts[cat] = PROJECTS.filter((p) => p.category === cat).length;
+    const counts: Record<string, number> = {};
+    for (const cat of ARCHIVE_CATEGORIES) {
+      counts[cat] = PROJECTS.filter((p) =>
+        matchesArchiveHierarchy(p, cat, "All", "All")
+      ).length;
     }
     return counts;
   }, []);
 
+  const subCategoriesForActive = useMemo(
+    () => ARCHIVE_SUBCATEGORIES[activeCategory] ?? [],
+    [activeCategory]
+  );
+
+  const subSubCategoriesForActive = useMemo(
+    () => ARCHIVE_SUBSUBCATEGORIES[activeSubFilter] ?? [],
+    [activeSubFilter]
+  );
+
   const isFiltered =
-    query.trim() !== "" || activeCategory !== "All" || activeTech !== "All";
+    query.trim() !== "" ||
+    activeCategory !== "All Projects" ||
+    activeSubFilter !== "All" ||
+    activeSubSubFilter !== "All" ||
+    activeStatus !== "All" ||
+    activeTech !== "All";
 
   const filteredProjects = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -434,32 +471,37 @@ export default function App() {
         project.type.toLowerCase().includes(q) ||
         project.technologies.some((t) => t.toLowerCase().includes(q));
 
-      const matchesCategory =
-        activeCategory === "All"
-          ? true
-          : activeCategory === "Archived"
-            ? project.status === "Archived"
-            : project.category === activeCategory;
+      const matchesHierarchy = matchesArchiveHierarchy(
+        project,
+        activeCategory,
+        activeSubFilter,
+        activeSubSubFilter
+      );
+
+      const matchesStatus =
+        activeStatus === "All" || project.status === activeStatus;
 
       const matchesTech =
         activeTech === "All" || project.technologies.includes(activeTech);
 
-      return matchesQuery && matchesCategory && matchesTech;
+      return matchesQuery && matchesHierarchy && matchesStatus && matchesTech;
     });
 
     return [...matched].sort((a, b) => {
       if (sortBy === "az") return a.title.localeCompare(b.title);
-      if (sortBy === "newest") {
-        if (a.status === "Archived" && b.status !== "Archived") return 1;
-        if (a.status !== "Archived" && b.status === "Archived") return -1;
-        return b.order - a.order;
-      }
+      if (sortBy === "newest") return b.order - a.order;
       if (a.featured !== b.featured) return a.featured ? -1 : 1;
-      if (a.status === "Archived" && b.status !== "Archived") return 1;
-      if (a.status !== "Archived" && b.status === "Archived") return -1;
       return a.order - b.order;
     });
-  }, [query, activeCategory, activeTech, sortBy]);
+  }, [
+    query,
+    activeCategory,
+    activeSubFilter,
+    activeSubSubFilter,
+    activeStatus,
+    activeTech,
+    sortBy,
+  ]);
 
   const displayedProjects = isFiltered
     ? filteredProjects
@@ -468,14 +510,20 @@ export default function App() {
 
   const resetFilters = () => {
     setQuery("");
-    setActiveCategory("All");
+    setActiveCategory("All Projects");
+    setActiveSubFilter("All");
+    setActiveSubSubFilter("All");
+    setActiveStatus("All");
     setActiveTech("All");
     setSortBy("featured");
     setVisibleCount(INITIAL_ARCHIVE_COUNT);
   };
 
-  const filterArchiveAndScroll = (category: ArchiveCategoryFilter) => {
+  const filterArchiveAndScroll = (category: ArchiveCategory) => {
     setActiveCategory(category);
+    setActiveSubFilter("All");
+    setActiveSubSubFilter("All");
+    setActiveStatus("All");
     setActiveTech("All");
     setVisibleCount(INITIAL_ARCHIVE_COUNT);
     document.getElementById("archive")?.scrollIntoView({ behavior: "smooth" });
@@ -499,7 +547,23 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F]">
+    <div className="relative min-h-screen bg-[#F5F5F7] text-[#1D1D1F]">
+      {/* Continuous looping background video across the entire page while preserving Apple light aesthetic */}
+      <video
+        src="/motionsites-background-d8b9a42e.mp4"
+        autoPlay
+        muted
+        loop
+        playsInline
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 h-full w-full object-cover opacity-30"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 bg-[#F5F5F7]/72"
+      />
+
+      <div className="relative z-10">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#1D1D1F] focus:px-4 focus:py-2 focus:text-[13px] focus:text-white"
@@ -595,36 +659,20 @@ export default function App() {
         )}
       </header>
 
-      {/* 2. Apple Store Announcement Ribbon */}
-      <div className="border-b border-[#E5E7EB] bg-white px-4 py-2.5 text-center text-[12px] text-[#1D1D1F]">
-        <span>
-          Explore {PROJECTS.length} applied AI, machine learning, and full-stack
-          builds across {CANONICAL_CATEGORIES.length} tracks.{" "}
-        </span>
-        <a
-          href={PERSONAL.resumePath}
-          download={PERSONAL.resumeFilename}
-          className="inline-flex items-center font-medium text-[#0066CC] hover:underline"
-        >
-          <span>Download resume</span>
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </a>
-      </div>
-
       <main id="main-content">
-        {/* 3. Apple Store Hero Header + 4. Category Thumbnail Strip */}
+        {/* 2. Apple Store Hero Header + Category Thumbnail Strip */}
         <section id="top" className="pt-10 pb-6 sm:pt-14 sm:pb-8">
           <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
             <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.12fr_0.88fr]">
               {/* Left: Hero Headline & CTAs */}
               <div>
-                <div className="mb-2 flex flex-wrap items-center gap-3">
+                <div className="mb-3 flex flex-wrap items-center gap-3">
                   <span className="text-[12px] font-medium text-[#86868B]">
                     {PERSONAL.role}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#16803C]">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#4ADE80]/70 bg-[#ECFDF5] px-3 py-0.5 text-[12px] font-semibold text-[#15803D] shadow-[0_0_16px_rgba(34,197,94,0.3)]">
                     <span
-                      className="h-1.5 w-1.5 rounded-full bg-[#16803C]"
+                      className="h-2 w-2 rounded-full bg-[#22C55E] shadow-[0_0_10px_#22C55E] animate-pulse"
                       aria-hidden="true"
                     />
                     Open to internships
@@ -636,10 +684,9 @@ export default function App() {
                 >
                   Building practical AI systems that solve real problems.
                 </h1>
-                <p className="mt-3 max-w-[540px] text-[16px] leading-[1.5] text-[#86868B] sm:text-[18px]">
-                  B.Tech student in AI &amp; Machine Learning at GGSIPU, Delhi —
-                  turning models, neural networks, and automation workflows into usable
-                  software.
+                <p className="mt-3 max-w-[560px] text-[16px] leading-[1.5] text-[#424245] sm:text-[18px]">
+                  Where machine learning meets product craft — trained models, neural
+                  vision systems, and AI workflows shipped live from code to browser.
                 </p>
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   <a
@@ -706,12 +753,14 @@ export default function App() {
                     </a>
                   </div>
 
-                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#F5F5F7]">
+                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#FFFDF5]">
                     <iframe
-                      src={PERSONAL.portfolioUrl}
+                      srcDoc={portfolioSrcDoc ?? undefined}
+                      src={portfolioSrcDoc ? undefined : PERSONAL.portfolioUrl}
                       title="Vinay Kumar Personal Portfolio Live Preview"
                       loading="lazy"
-                      className="h-[250%] w-[250%] origin-top-left scale-[0.4] border-0 bg-white"
+                      style={{ colorScheme: "light" }}
+                      className="h-[250%] w-[250%] origin-top-left scale-[0.4] border-0 bg-[#FFFDF5]"
                     />
                   </div>
                 </div>
@@ -736,7 +785,7 @@ export default function App() {
                   }}
                   className="group flex min-w-[108px] shrink-0 flex-col items-center rounded-xl p-2 text-center transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1"
                 >
-                  <div className="h-[64px] w-[104px] overflow-hidden rounded-xl border border-[#E5E7EB] bg-white p-1 shadow-[0_2px_10px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:border-[#86868B]/60 group-hover:shadow-[0_8px_20px_rgba(0,0,0,0.09)]">
+                  <div className="hover-red-wash h-[64px] w-[104px] overflow-hidden rounded-xl border border-[#E5E7EB] bg-white p-1 shadow-[0_2px_10px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:border-[#FF3B30]/40 group-hover:shadow-[0_8px_20px_rgba(255,59,48,0.12)]">
                     <img
                       src={item.thumbnail}
                       alt={item.label}
@@ -757,16 +806,16 @@ export default function App() {
         <StoreShelf
           id="work"
           title="The latest."
-          subtitle="Featured systems across vision, tabular ML, and NLP."
+          subtitle="Newest additions and featured builds shipped from code to live app."
         >
           <ShelfIntroCard
             eyebrow="The latest"
-            title="Core AI & ML builds."
-            description="Selected computer vision, regression, and NLP systems built from model training to live web UI."
+            title="Latest projects."
+            description="Freshly added builds and standout releases across AI, machine learning, automation, and web engineering."
             bgClass="bg-[#0A4D8C]"
             dark
-            thumbnail="/pawvision.png"
-            onClick={() => filterArchiveAndScroll("All")}
+            thumbnail="/intro section assets/Core AI & ML builds..jpg"
+            onClick={() => filterArchiveAndScroll("All Projects")}
           />
           {latestProjects.map((project) => (
             <LatestEditorialCard
@@ -789,7 +838,7 @@ export default function App() {
             description="Convolutional image classifiers, ensemble regressors, and NLP detection pipelines with live demos."
             bgClass="bg-[#232042]"
             dark
-            thumbnail="/house-price.png"
+            thumbnail="/intro section assets/Models trained on real data..jpg"
             onClick={() => filterArchiveAndScroll("Machine Learning")}
           />
           {mlAndDlProjects.map((project) => (
@@ -813,7 +862,7 @@ export default function App() {
             description="Explore prompt routers, interview prep tools, climate analyzers, and student wellness apps."
             bgClass="bg-[#C8232C]"
             dark
-            thumbnail="/landing page.png"
+            thumbnail="/intro section assets/Built with LLMs & NLP..jpg"
             onClick={() => filterArchiveAndScroll("Applied AI")}
           />
           {appliedAiProjects.map((project) => (
@@ -836,7 +885,7 @@ export default function App() {
             title="Automate with precision."
             description="n8n, Relay.app, OpenAI, and Google Workspace integrations for resume screening and bookings."
             bgClass="bg-[#DCE8F5]"
-            thumbnail="/automation.png"
+            thumbnail="/intro section assets/Automate with precision.jpg"
             onClick={() => filterArchiveAndScroll("Automation")}
           />
           {automationProjects.map((project) => (
@@ -860,7 +909,7 @@ export default function App() {
             description="React, Next.js, React Native, Flask, and Chrome extension projects shipped from end to end."
             bgClass="bg-[#143A33]"
             dark
-            thumbnail="/Postify.png"
+            thumbnail="/intro section assets/Interfaces built for clarity..jpg"
             onClick={() => filterArchiveAndScroll("Web & Mobile")}
           />
           {webMobileProjects.map((project) => (
@@ -887,7 +936,7 @@ export default function App() {
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
               {/* Column 1: Tall Cream Card */}
-              <div className="flex min-h-[380px] flex-col justify-between rounded-[18px] border border-[#E5E7EB]/80 bg-[#FDF7E7] p-7 shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)]">
+              <div className="hover-red-wash flex min-h-[380px] flex-col justify-between rounded-[18px] border border-[#E5E7EB]/80 bg-[#FDF7E7] p-7 shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#FF3B30]/35 hover:shadow-[0_12px_28px_rgba(255,59,48,0.10)]">
                 <div>
                   <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#86868B]">
                     Programming &amp; Data
@@ -929,7 +978,7 @@ export default function App() {
 
               {/* Column 2: Two Stacked Medium Cards (Dark Plum top + Soft Lavender bottom) */}
               <div className="flex flex-col gap-5">
-                <div className="flex flex-1 flex-col justify-between rounded-[18px] bg-[#2D0A31] p-6 text-white shadow-[0_4px_18px_rgba(0,0,0,0.06)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(45,10,49,0.22)]">
+                <div className="hover-red-wash flex flex-1 flex-col justify-between rounded-[18px] bg-[#2D0A31] p-6 text-white shadow-[0_4px_18px_rgba(0,0,0,0.06)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(255,59,48,0.16)]">
                   <div>
                     <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-white/70">
                       Machine Learning
@@ -961,7 +1010,7 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="flex flex-1 flex-col justify-between rounded-[18px] border border-[#E5E7EB]/80 bg-[#E7DCF8] p-6 text-[#1D1D1F] shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)]">
+                <div className="hover-red-wash flex flex-1 flex-col justify-between rounded-[18px] border border-[#E5E7EB]/80 bg-[#E7DCF8] p-6 text-[#1D1D1F] shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#FF3B30]/35 hover:shadow-[0_12px_28px_rgba(255,59,48,0.10)]">
                   <div>
                     <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#424245]">
                       Deep Learning &amp; Vision
@@ -996,7 +1045,7 @@ export default function App() {
               </div>
 
               {/* Column 3: Tall Cool Light Card */}
-              <div className="flex min-h-[380px] flex-col justify-between rounded-[18px] border border-[#E5E7EB]/80 bg-gradient-to-br from-[#F4F7FC] via-[#EEF3FA] to-[#F6EFFA] p-7 shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)]">
+              <div className="hover-red-wash flex min-h-[380px] flex-col justify-between rounded-[18px] border border-[#E5E7EB]/80 bg-gradient-to-br from-[#F4F7FC] via-[#EEF3FA] to-[#F6EFFA] p-7 shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#FF3B30]/35 hover:shadow-[0_12px_28px_rgba(255,59,48,0.10)]">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#86868B]">
@@ -1054,7 +1103,7 @@ export default function App() {
         </section>
 
         {/* 11. Quick Links Pill Bar + Complete Searchable Project Archive */}
-        <section id="archive" className="border-t border-[#E5E7EB] bg-white py-14 sm:py-20">
+        <section id="archive" className="border-t border-[#E5E7EB] bg-white/85 py-14 backdrop-blur-xs sm:py-20">
           <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
@@ -1081,48 +1130,144 @@ export default function App() {
               )}
             </div>
 
-            {/* Apple Store "Quick Links" pill row */}
+            {/* Apple Store "Quick Links" category pills */}
             <div
               role="group"
               aria-label="Filter projects by category"
-              className="mt-6 flex flex-wrap gap-2.5"
+              className="mt-6 flex flex-wrap gap-2"
             >
-              {(["All", ...CANONICAL_CATEGORIES, "Archived"] as const).map(
-                (category) => {
-                  const selected = activeCategory === category;
-                  const count = categoryCounts[category] ?? 0;
+              {ARCHIVE_CATEGORIES.map((category) => {
+                const selected = activeCategory === category;
+                const count = categoryCounts[category] ?? 0;
+
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setActiveCategory(category);
+                      setActiveSubFilter("All");
+                      setActiveSubSubFilter("All");
+                      setVisibleCount(INITIAL_ARCHIVE_COUNT);
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-all duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 ${
+                      selected
+                        ? "border-[#1D1D1F] bg-[#1D1D1F] text-white shadow-sm"
+                        : "border-[#1D1D1F]/25 bg-white text-[#1D1D1F] hover:border-[#1D1D1F] hover:shadow-[0_3px_10px_rgba(0,0,0,0.06)]"
+                    }`}
+                  >
+                    <span>{category}</span>
+                    <span
+                      className={`text-[12px] ${
+                        selected ? "text-white/75" : "text-[#86868B]"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Dynamic Subcategory Filter Row */}
+            {subCategoriesForActive.length > 0 && (
+              <div
+                role="group"
+                aria-label="Filter projects by subcategory"
+                className="mt-3 flex flex-wrap items-center gap-2"
+              >
+                <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#86868B]">
+                  Subcategory:
+                </span>
+                {(["All", ...subCategoriesForActive] as const).map((sub) => {
+                  const selected = activeSubFilter === sub;
+                  const subCount = PROJECTS.filter((p) =>
+                    matchesArchiveHierarchy(p, activeCategory, sub, "All")
+                  ).length;
 
                   return (
                     <button
-                      key={category}
+                      key={sub}
                       type="button"
                       aria-pressed={selected}
                       onClick={() => {
-                        setActiveCategory(category);
+                        setActiveSubFilter(sub);
+                        setActiveSubSubFilter("All");
                         setVisibleCount(INITIAL_ARCHIVE_COUNT);
                       }}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-[13px] font-medium transition-all duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 ${
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-medium transition-all duration-150 ${
                         selected
-                          ? "border-[#1D1D1F] bg-[#1D1D1F] text-white shadow-sm"
-                          : "border-[#1D1D1F]/25 bg-white text-[#1D1D1F] hover:border-[#1D1D1F] hover:shadow-[0_3px_10px_rgba(0,0,0,0.06)]"
+                          ? "border-[#0066CC] bg-[#0066CC] text-white"
+                          : "border-[#E5E7EB] bg-[#F5F5F7] text-[#1D1D1F] hover:border-[#86868B]"
                       }`}
                     >
-                      <span>{category === "All" ? "All Projects" : category}</span>
+                      <span>{sub === "All" ? "All types" : sub}</span>
                       <span
-                        className={`text-[12px] ${
-                          selected ? "text-white/75" : "text-[#86868B]"
+                        className={`text-[11px] ${
+                          selected ? "text-white/80" : "text-[#86868B]"
                         }`}
                       >
-                        {count}
+                        {subCount}
                       </span>
                     </button>
                   );
-                }
-              )}
-            </div>
+                })}
+              </div>
+            )}
 
-            {/* Search + Tech + Sort Controls */}
-            <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-[1fr_210px_170px]">
+            {/* Dynamic Sub-Subcategory Filter Row (e.g. ML Experiment -> Regression, Classification...) */}
+            {subSubCategoriesForActive.length > 0 && (
+              <div
+                role="group"
+                aria-label="Filter projects by sub-subcategory"
+                className="mt-2.5 flex flex-wrap items-center gap-2"
+              >
+                <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#86868B]">
+                  Specialization:
+                </span>
+                {(["All", ...subSubCategoriesForActive] as const).map((subSub) => {
+                  const selected = activeSubSubFilter === subSub;
+                  const subSubCount = PROJECTS.filter((p) =>
+                    matchesArchiveHierarchy(
+                      p,
+                      activeCategory,
+                      activeSubFilter,
+                      subSub
+                    )
+                  ).length;
+
+                  return (
+                    <button
+                      key={subSub}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setActiveSubSubFilter(subSub);
+                        setVisibleCount(INITIAL_ARCHIVE_COUNT);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-medium transition-all duration-150 ${
+                        selected
+                          ? "border-[#1D1D1F] bg-[#1D1D1F] text-white"
+                          : "border-[#E5E7EB] bg-white text-[#1D1D1F] hover:border-[#86868B]"
+                      }`}
+                    >
+                      <span>{subSub === "All" ? "All" : subSub}</span>
+                      <span
+                        className={`text-[11px] ${
+                          selected ? "text-white/75" : "text-[#86868B]"
+                        }`}
+                      >
+                        {subSubCount}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Search + Status + Tech + Sort Controls */}
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_160px_200px_165px]">
               <div className="relative">
                 <label htmlFor="archive-search" className="sr-only">
                   Search projects or technologies
@@ -1150,6 +1295,24 @@ export default function App() {
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 )}
+              </div>
+
+              <div>
+                <label htmlFor="status-filter" className="sr-only">
+                  Filter by status
+                </label>
+                <select
+                  id="status-filter"
+                  value={activeStatus}
+                  onChange={(e) =>
+                    setActiveStatus(e.target.value as "All" | ProjectStatus)
+                  }
+                  className="h-[42px] w-full rounded-lg border border-[#E5E7EB] bg-[#F5F5F7] px-3 text-[14px] text-[#1D1D1F] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+                >
+                  <option value="All">All statuses</option>
+                  <option value="Completed">Completed</option>
+                  <option value="In Progress">In Progress</option>
+                </select>
               </div>
 
               <div>
@@ -1219,9 +1382,7 @@ export default function App() {
                   {displayedProjects.map((project) => (
                     <article
                       key={project.id}
-                      className={`group flex flex-col justify-between overflow-hidden rounded-[18px] border border-[#E5E7EB] bg-white p-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-[#C7C7CC] hover:shadow-[0_14px_30px_rgba(0,0,0,0.08)] ${
-                        project.status === "Archived" ? "opacity-90" : ""
-                      }`}
+                      className="hover-red-wash group flex flex-col justify-between overflow-hidden rounded-[18px] border border-[#E5E7EB] bg-white p-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-[#FF3B30]/35 hover:shadow-[0_14px_30px_rgba(255,59,48,0.10)]"
                     >
                       <div>
                         <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F5F5F7]">
@@ -1321,13 +1482,13 @@ export default function App() {
         </section>
 
         {/* 12. About & Credentials Shelf (at bottom, matching "Savings and offers.") */}
-        <div className="bg-[#F5F5F7]">
+        <div className="bg-transparent">
           <StoreShelf
             id="about"
             title="About & credentials."
             subtitle="Education, internships, and background."
           >
-            <article className="flex w-[300px] shrink-0 snap-start flex-col justify-between rounded-[18px] border border-[#E5E7EB]/90 bg-white p-6 shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#C7C7CC] hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)] sm:w-[340px]">
+            <article className="hover-red-wash flex w-[300px] shrink-0 snap-start flex-col justify-between rounded-[18px] border border-[#E5E7EB]/90 bg-white p-6 shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#FF3B30]/35 hover:shadow-[0_12px_28px_rgba(255,59,48,0.10)] sm:w-[340px]">
               <div>
                 <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#86868B]">
                   Education
@@ -1347,7 +1508,7 @@ export default function App() {
               </div>
             </article>
 
-            <article className="flex w-[300px] shrink-0 snap-start flex-col justify-between rounded-[18px] border border-[#E5E7EB]/90 bg-white p-6 shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#C7C7CC] hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)] sm:w-[340px]">
+            <article className="hover-red-wash flex w-[300px] shrink-0 snap-start flex-col justify-between rounded-[18px] border border-[#E5E7EB]/90 bg-white p-6 shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#FF3B30]/35 hover:shadow-[0_12px_28px_rgba(255,59,48,0.10)] sm:w-[340px]">
               <div>
                 <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#86868B]">
                   Internship
@@ -1374,7 +1535,7 @@ export default function App() {
               </div>
             </article>
 
-            <article className="flex w-[300px] shrink-0 snap-start flex-col justify-between rounded-[18px] border border-[#E5E7EB]/90 bg-white p-6 shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#C7C7CC] hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)] sm:w-[340px]">
+            <article className="hover-red-wash flex w-[300px] shrink-0 snap-start flex-col justify-between rounded-[18px] border border-[#E5E7EB]/90 bg-white p-6 shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#FF3B30]/35 hover:shadow-[0_12px_28px_rgba(255,59,48,0.10)] sm:w-[340px]">
               <div>
                 <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#86868B]">
                   Internship
@@ -1401,7 +1562,7 @@ export default function App() {
               </div>
             </article>
 
-            <article className="flex w-[300px] shrink-0 snap-start flex-col justify-between rounded-[18px] border border-[#E5E7EB]/90 bg-white p-6 shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#C7C7CC] hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)] sm:w-[340px]">
+            <article className="hover-red-wash flex w-[300px] shrink-0 snap-start flex-col justify-between rounded-[18px] border border-[#E5E7EB]/90 bg-white p-6 shadow-[0_4px_18px_rgba(0,0,0,0.04)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#FF3B30]/35 hover:shadow-[0_12px_28px_rgba(255,59,48,0.10)] sm:w-[340px]">
               <div>
                 <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#86868B]">
                   Resume
@@ -1432,9 +1593,9 @@ export default function App() {
         </div>
 
         {/* 13. Contact Band */}
-        <section id="contact" className="border-t border-[#E5E7EB] bg-[#F5F5F7] pt-10 pb-10">
+        <section id="contact" className="border-t border-[#E5E7EB] bg-transparent pt-10 pb-10">
           <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
-            <div className="rounded-[18px] border border-[#E5E7EB] bg-white p-7 sm:p-10">
+            <div className="hover-red-wash rounded-[18px] border border-[#E5E7EB] bg-white p-7 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#FF3B30]/35 hover:shadow-[0_12px_28px_rgba(255,59,48,0.08)] sm:p-10">
               <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
                 <div className="max-w-[620px]">
                   <h2
@@ -1483,7 +1644,7 @@ export default function App() {
       </main>
 
       {/* 14. Apple Store Multi-Column Directory Footer */}
-      <footer className="bg-[#F5F5F7] pb-10 pt-2 text-[12px] text-[#86868B]">
+      <footer className="bg-[#F5F5F7]/85 pb-10 pt-2 text-[12px] text-[#86868B] backdrop-blur-xs">
         <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
           {/* Footnotes block matching Apple Store legal notes */}
           <div className="space-y-2 border-b border-[#E5E7EB] pb-5 text-[11px] leading-[1.55]">
@@ -1494,8 +1655,8 @@ export default function App() {
             </p>
             <p>
               2. Completed projects include source repositories and, where deployed,
-              separately verified live demo links. Earlier exploratory studies are
-              marked as Archived and excluded from featured showcases.
+              separately verified live demo links. Exploratory studies are organized
+              under Experiments alongside active builds.
             </p>
           </div>
 
@@ -1641,6 +1802,15 @@ export default function App() {
         project={selectedProject}
         onClose={() => setSelectedProject(null)}
       />
+
+      {/* Floating Draggable Clock Circle Project Counter */}
+      <ProjectClockWidget
+        projects={PROJECTS}
+        onJumpToArchive={() =>
+          document.getElementById("archive")?.scrollIntoView({ behavior: "smooth" })
+        }
+      />
+      </div>
     </div>
   );
 }

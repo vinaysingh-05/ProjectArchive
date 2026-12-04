@@ -5,7 +5,20 @@ export type CanonicalCategory =
   | "Automation"
   | "Web & Mobile";
 
-export type ProjectStatus = "Completed" | "In Progress" | "Archived";
+export type ProjectStatus = "Completed" | "In Progress";
+
+export type ArchiveCategory =
+  | "All Projects"
+  | "Deep Learning"
+  | "Machine Learning"
+  | "Applied AI"
+  | "Generative AI"
+  | "Agentic AI"
+  | "CV"
+  | "NLP"
+  | "Automation"
+  | "Web & Mobile"
+  | "Experiments";
 
 export interface FeaturedDetails {
   problem: string;
@@ -21,11 +34,19 @@ export interface Project {
   status: ProjectStatus;
   description: string;
   technologies: string[];
+  /** Extra Quick Links categories (e.g. "CV", "NLP", "Generative AI", "Agentic AI", "Experiments") */
+  archiveCategories?: ArchiveCategory[];
+  /** Extra subcategory pills matched when filtering (e.g. "ML Experiment", "DL Experiment", "LLM", "AI Agents") */
+  subcategories?: string[];
+  /** Specialization matched under ML Experiment / DL Experiment (defaults to `type`) */
+  subsubcategory?: string;
   projectUrl: string;
   githubUrl?: string;
   demoUrl?: string;
   thumbnail: string;
   featured: boolean;
+  /** Optional: force-include an existing project in "The latest." shelf (newly added projects are included automatically) */
+  latest?: boolean;
   featuredDetails?: FeaturedDetails;
   order: number;
 }
@@ -38,6 +59,31 @@ export const CANONICAL_CATEGORIES: CanonicalCategory[] = [
   "Web & Mobile",
 ];
 
+/*
+ * ─────────────────────────────────────────────────────────────
+ * HOW TO ADD A NEW PROJECT:
+ * Copy this template and paste a new object into RAW_PROJECTS below.
+ * `category` + `type` automatically place it into Quick Links & Subcategories.
+ * Add `archiveCategories` / `subcategories` only if it also belongs in
+ * CV, NLP, Generative AI, Agentic AI, or Experiments.
+ * ─────────────────────────────────────────────────────────────
+ * {
+ *   id: "my-new-project",
+ *   title: "My New Project",
+ *   category: "Deep Learning", // "Deep Learning" | "Machine Learning" | "Applied AI" | "Automation" | "Web & Mobile"
+ *   type: "CNN",               // e.g. "ANN", "CNN", "RNN", "LSTM", "Regression", "Classification", "Clustering", "AI Agent", "LLM App", "Web App"
+ *   status: "Completed",       // "Completed" | "In Progress"
+ *   description: "Short 1-2 sentence summary of what it does and how it is built.",
+ *   technologies: ["Python", "TensorFlow", "Streamlit"],
+ *   archiveCategories: ["CV"], // optional extra tabs: "CV" | "NLP" | "Generative AI" | "Agentic AI" | "Experiments"
+ *   subcategories: ["Image Classification"], // optional extra sub-filters
+ *   githubUrl: "https://github.com/vinaysingh-05/...",
+ *   demoUrl: "https://...",    // omit if there is no separate live demo
+ *   thumbnail: "/your-image.png",
+ *   featured: false,
+ * },
+ */
+
 const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
   // ── Selected Work (Featured) ───────────────────────────────
   {
@@ -49,6 +95,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Binary image classification web app built with a Convolutional Neural Network in TensorFlow and Keras to distinguish cats and dogs at 256×256 input resolution.",
     technologies: ["Python", "TensorFlow", "Keras", "Streamlit"],
+    archiveCategories: ["CV"],
+    subcategories: ["Image Classification"],
     githubUrl: "https://github.com/vinaysingh-05/PawVision-AI-CNN",
     demoUrl: "https://pawvision-ai-cnn-oh6neooq3oc3hkxxqxgxsk.streamlit.app/",
     thumbnail: "/pawvision.png",
@@ -71,6 +119,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "1,000-class object and scene classification app powered by a 50-layer ResNet-50 convolutional neural network, Keras 3, and Streamlit.",
     technologies: ["Python", "Keras", "ResNet-50", "ImageNet", "Streamlit"],
+    archiveCategories: ["CV"],
+    subcategories: ["Image Classification"],
     githubUrl: "https://github.com/vinaysingh-05/ImageNet-Vision",
     demoUrl: "https://imagenet-vision-bouusaweeupm3yfavnkcxv.streamlit.app/",
     thumbnail: "/imagenet home page.png",
@@ -115,6 +165,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "NLP forensic tool built with scikit-learn and Streamlit to flag synthetic AI-generated academic papers using sentence-level heatmaps and n-gram attribution.",
     technologies: ["Python", "scikit-learn", "NLP", "Streamlit"],
+    archiveCategories: ["NLP"],
+    subcategories: ["Text Classification"],
     githubUrl: "https://github.com/vinaysingh-05/Deep-Sentinel-AI-Paper-Detector",
     demoUrl: "https://deep-sentinel-ai-paper-detector-ptvlbvvzqneebvnvatekbk.streamlit.app/",
     thumbnail: "/ai paper.jpg",
@@ -139,6 +191,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "AI routing middleware that evaluates incoming prompts, applies safety guardrails, and dispatches requests to suitable LLM backends.",
     technologies: ["TypeScript", "FastAPI", "AWS Bedrock", "Supabase", "AWS"],
+    archiveCategories: ["Generative AI", "Agentic AI"],
+    subcategories: ["LLM", "AI Applications", "AI Agents", "Tool Calling"],
     githubUrl: "https://github.com/vinaysingh-05/POLYGLOT-PROXY-WEBSITE",
     demoUrl: "https://polyglot-proxy-website.vercel.app/",
     thumbnail: "/landing page.png",
@@ -153,6 +207,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Location-aware climate risk assessment app combining Gemini API analysis with Google Maps and weather data for flood, heat, and air quality insights.",
     technologies: ["TypeScript", "Gemini API", "Google Maps API", "Weather API"],
+    archiveCategories: ["Generative AI"],
+    subcategories: ["LLM", "Multimodal", "AI Applications"],
     githubUrl: "https://github.com/vinaysingh-05/Climate-Guardian-AI",
     demoUrl: "https://climate-guardian-ai.vercel.app/",
     thumbnail: "/Weater.png",
@@ -167,6 +223,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Privacy-focused student mental wellness companion combining a Next.js interface with Python, NLTK, and spaCy text analysis for stress tracking and supportive chat.",
     technologies: ["Next.js", "TypeScript", "Python", "NLTK", "spaCy"],
+    archiveCategories: ["NLP"],
+    subcategories: ["Sentiment Analysis"],
     githubUrl: "https://github.com/vinaysingh-05/Friendly-mental-health",
     demoUrl: "https://friendly-app-seven.vercel.app/",
     thumbnail: "/friendly.png",
@@ -181,6 +239,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Interview preparation platform generating role- and company-specific practice questions, model answers, and structured feedback with Next.js and Gemini API.",
     technologies: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Gemini API"],
+    archiveCategories: ["Generative AI"],
+    subcategories: ["LLM", "AI Applications"],
     githubUrl: "https://github.com/vinaysingh-05/InterviewAI",
     demoUrl: "https://ai-interview-question-generator-chi.vercel.app/",
     thumbnail: "/interviewAI.png",
@@ -195,6 +255,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Structured ideation tool that drafts market research notes, pitch outlines, MVP roadmaps, and suggested tech stacks using the Gemini API.",
     technologies: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Gemini API"],
+    archiveCategories: ["Generative AI"],
+    subcategories: ["LLM", "AI Applications"],
     githubUrl: "https://github.com/vinaysingh-05/AI-Startup-Studio",
     demoUrl: "https://ai-startup-studio-five.vercel.app/",
     thumbnail: "/AI Startup Studio.png",
@@ -209,6 +271,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Conversational AI assistant built with Python, Streamlit, and the Grok API for prompt-driven Q&A and prototyping.",
     technologies: ["Python", "Streamlit", "Grok API"],
+    archiveCategories: ["Generative AI", "Agentic AI"],
+    subcategories: ["LLM", "AI Applications", "AI Agents"],
     githubUrl: "https://github.com/vinaysingh-05/My-MVP-Agent",
     demoUrl: "https://my-mvp-agent-ev6kku4xmurqir7dpdde6a.streamlit.app/",
     thumbnail: "/mvp-agent.png",
@@ -223,6 +287,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Interactive character builder generating structured traits and backstories with Next.js, Tailwind CSS, and the Gemini API.",
     technologies: ["Next.js", "Tailwind CSS", "Gemini API", "Google AI Studio"],
+    archiveCategories: ["Generative AI"],
+    subcategories: ["LLM", "AI Applications"],
     githubUrl: "https://github.com/vinaysingh-05/fantasy-character-generator",
     demoUrl: "https://fantasy-character-generator-omega.vercel.app/",
     thumbnail: "/sticker.png",
@@ -237,6 +303,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Automated patient inquiry and lead capture workflow connecting a clinic chatbot with n8n orchestration and the Gemini API.",
     technologies: ["n8n", "Gemini API"],
+    archiveCategories: ["Generative AI", "Agentic AI"],
+    subcategories: ["AI Applications", "Agent Workflows"],
     githubUrl: "https://github.com/vinaysingh-05/Chatbot-Automation-Dental-website",
     thumbnail: "/chatbot.png",
     featured: false,
@@ -390,6 +458,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Automated resume intake pipeline connecting Google Forms, Drive, Sheets, Gmail, Relay.app, and OpenAI to generate ATS scores and skill-gap feedback.",
     technologies: ["OpenAI", "Relay.app", "Google Forms", "Google Sheets", "Gmail"],
+    archiveCategories: ["Generative AI", "Agentic AI"],
+    subcategories: ["AI Applications", "Agent Workflows"],
     githubUrl: "https://github.com/vinaysingh-05/AI-Resume-Screening-Automation",
     demoUrl: "https://forms.gle/1u6kzRDWs2HBy2EM9",
     thumbnail: "/automation.png",
@@ -404,6 +474,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Dental appointment booking web app integrated with n8n automation, OpenAI, Google Sheets, and email notifications for clinic lead handling.",
     technologies: ["OpenAI", "n8n", "Google Sheets", "Gmail"],
+    archiveCategories: ["Generative AI"],
+    subcategories: ["AI Applications"],
     githubUrl: "https://github.com/vinaysingh-05/Dental-Clinic-Appointment-Generation",
     demoUrl: "https://dental-clinic-appointment-generatio.vercel.app/#home",
     thumbnail: "/dental.png",
@@ -418,6 +490,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "End-to-end dental inquiry workflow automating lead validation, appointment logging, confirmation emails, and FAQ responses via n8n and OpenAI.",
     technologies: ["n8n", "OpenAI", "Google Sheets", "Gmail"],
+    archiveCategories: ["Generative AI", "Agentic AI"],
+    subcategories: ["AI Applications", "Agent Workflows"],
     githubUrl: "https://github.com/vinaysingh-05/Dental-Appointment-Automation",
     thumbnail: "/Dental-automation-UI.png",
     featured: false,
@@ -535,8 +609,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     featured: false,
   },
   {
-    id: "project-archive",
-    title: "Project Archive",
+    id: "Projecti-fy",
+    title: "Projecti-fy",
     category: "Web & Mobile",
     type: "Web App",
     status: "In Progress",
@@ -598,6 +672,9 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Interactive machine learning research article site built with HTML, CSS, JavaScript, Chart.js, and custom SVG diagrams.",
     technologies: ["HTML", "CSS", "JavaScript", "Chart.js", "SVG"],
+    archiveCategories: ["Experiments"],
+    subcategories: ["ML Experiment", "Other"],
+    subsubcategory: "Other",
     githubUrl: "https://github.com/vinaysingh-05/ML-research-website",
     demoUrl: "https://vinaysingh-05.github.io/ML-research-website/",
     thumbnail: "/ml-home.png",
@@ -612,6 +689,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Regression experiment predicting remaining useful life (RUL) of electric vehicle batteries with scikit-learn, CatBoost, and Streamlit.",
     technologies: ["Python", "scikit-learn", "CatBoost", "Streamlit"],
+    archiveCategories: ["Experiments"],
+    subcategories: ["ML Experiment"],
     githubUrl: "https://github.com/vinaysingh-05/EV-Battery-Remaining-Useful-life-RUL-Prediction",
     thumbnail: "/ev.png",
     featured: false,
@@ -625,6 +704,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Time-series regression pipeline forecasting household electricity consumption using Pandas, scikit-learn, and Streamlit.",
     technologies: ["Python", "scikit-learn", "Pandas", "Streamlit"],
+    archiveCategories: ["Experiments"],
+    subcategories: ["ML Experiment"],
     githubUrl: "https://github.com/vinaysingh-05/Household-Electricity-Load-Forecaster",
     thumbnail: "/household.png",
     featured: false,
@@ -638,6 +719,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Text classification model distinguishing spam from legitimate SMS and email messages using a Voting Ensemble tuned with Optuna.",
     technologies: ["Python", "Voting Ensemble", "Optuna"],
+    archiveCategories: ["NLP", "Experiments"],
+    subcategories: ["Text Classification", "ML Experiment", "NLP Experiment"],
     githubUrl: "https://github.com/vinaysingh-05/Email-sms-classifier",
     thumbnail: "/spam.jpg",
     featured: false,
@@ -651,6 +734,9 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Structured repository of supervised and unsupervised machine learning implementations built with Python, scikit-learn, and Kaggle datasets.",
     technologies: ["Python", "scikit-learn", "Streamlit", "Kaggle"],
+    archiveCategories: ["Experiments"],
+    subcategories: ["ML Experiment", "Other"],
+    subsubcategory: "Other",
     githubUrl: "https://github.com/vinaysingh-05/ML-Topics",
     thumbnail: "/ml.png",
     featured: false,
@@ -664,6 +750,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Artificial neural network regression experiment predicting graduate school admission chances from academic profile scores.",
     technologies: ["Python", "TensorFlow", "Streamlit"],
+    archiveCategories: ["Experiments"],
+    subcategories: ["DL Experiment"],
     githubUrl:
       "https://github.com/vinaysingh-05/Deep-Learning/tree/main/Train%20DL%20Models/Regression%20DL%20model/gre-admission-prediction",
     thumbnail: "/Grd.png",
@@ -678,6 +766,8 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     description:
       "Multi-class neural network experiment classifying handwritten MNIST digits using TensorFlow and Streamlit.",
     technologies: ["Python", "TensorFlow", "Streamlit"],
+    archiveCategories: ["CV", "Experiments"],
+    subcategories: ["Image Classification", "DL Experiment", "CV Experiment"],
     githubUrl:
       "https://github.com/vinaysingh-05/Deep-Learning/tree/main/Train%20DL%20Models/Mutli%20Classification%20DL%20model/mnist-classification-ann",
     thumbnail: "/neuron.png",
@@ -688,10 +778,12 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     title: "Diabetes Risk Predictor (Neural Lite)",
     category: "Deep Learning",
     type: "ANN",
-    status: "Archived",
+    status: "Completed",
     description:
       "Early quantized neural network experiment using TensorFlow Lite (TFLite) and Streamlit for tabular diabetes risk classification.",
     technologies: ["Python", "TensorFlow", "TFLite", "Streamlit"],
+    archiveCategories: ["Experiments"],
+    subcategories: ["DL Experiment"],
     githubUrl: "https://github.com/vinaysingh-05/Diabetes-Risk-Predictor-Neural-Lite",
     thumbnail: "/dibetes.png",
     featured: false,
@@ -701,10 +793,12 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     title: "Digit Recognizer (PCA Comparison)",
     category: "Deep Learning",
     type: "Classification",
-    status: "Archived",
+    status: "Completed",
     description:
       "Experimental handwritten digit classifier comparing accuracy and training speed with and without Principal Component Analysis (PCA).",
     technologies: ["Python", "scikit-learn", "PCA"],
+    archiveCategories: ["CV", "Experiments"],
+    subcategories: ["Image Classification", "DL Experiment", "CV Experiment"],
     githubUrl: "https://github.com/vinaysingh-05/Digit-Recognizer-withPCA-withoutPCA",
     thumbnail: "/digits.png",
     featured: false,
@@ -720,4 +814,144 @@ export const PROJECTS: Project[] = RAW_PROJECTS.map((project, index) => ({
 export const UNIQUE_TECHNOLOGIES: string[] = Array.from(
   new Set(PROJECTS.flatMap((p) => p.technologies))
 ).sort((a, b) => a.localeCompare(b));
+
+export const ARCHIVE_CATEGORIES: ArchiveCategory[] = [
+  "All Projects",
+  "Deep Learning",
+  "Machine Learning",
+  "Applied AI",
+  "Generative AI",
+  "Agentic AI",
+  "CV",
+  "NLP",
+  "Automation",
+  "Web & Mobile",
+  "Experiments",
+];
+
+export const ARCHIVE_SUBCATEGORIES: Partial<Record<ArchiveCategory, string[]>> = {
+  "Deep Learning": ["ANN", "CNN", "RNN", "LSTM", "GRU", "Autoencoder", "DL Experiment"],
+  "Machine Learning": ["Regression", "Classification", "Clustering", "ML Experiment", "Other"],
+  "Applied AI": ["AI Agent", "LLM App", "NLP", "Agent Workflow"],
+  "Generative AI": ["LLM", "RAG", "Multimodal", "Fine-tuning", "AI Applications"],
+  "Agentic AI": ["AI Agents", "Agent Workflows", "Tool Calling", "Multi-Agent", "LangGraph"],
+  CV: ["Image Classification", "Object Detection", "Face Recognition", "Segmentation"],
+  NLP: ["Text Classification", "Sentiment Analysis", "NER", "Text Generation"],
+  Automation: ["Workflow Automation"],
+  "Web & Mobile": ["Web App", "Mobile App", "Chrome Extension"],
+  Experiments: ["ML Experiment", "DL Experiment", "NLP Experiment", "CV Experiment", "Other"],
+};
+
+export const ARCHIVE_SUBSUBCATEGORIES: Record<string, string[]> = {
+  "ML Experiment": ["Regression", "Classification", "Clustering", "Other"],
+  "DL Experiment": ["ANN", "CNN", "RNN", "LSTM", "GRU", "Autoencoder"],
+};
+
+export function matchesArchiveHierarchy(
+  project: Project,
+  category: ArchiveCategory,
+  subcategory: string,
+  subsubcategory: string
+): boolean {
+  if (category === "All Projects") return true;
+
+  const belongsToCategory =
+    project.category === category ||
+    (project.archiveCategories?.includes(category) ?? false);
+  if (!belongsToCategory) return false;
+
+  if (subcategory !== "All") {
+    const matchesSub =
+      project.type === subcategory ||
+      (project.subcategories?.includes(subcategory) ?? false);
+    if (!matchesSub) return false;
+  }
+
+  if (subcategory in ARCHIVE_SUBSUBCATEGORIES && subsubcategory !== "All") {
+    const spec = project.subsubcategory ?? project.type;
+    return spec === subsubcategory;
+  }
+
+  return true;
+}
+
+const DEFAULT_LATEST_IDS = [
+  "pawvision-ai",
+  "imagenet-vision",
+  "house-price-prediction",
+  "deep-sentinel",
+  "polyglot-proxy-agent",
+  "climate-guardian-ai",
+];
+
+const EXISTING_PROJECT_IDS = new Set([
+  "pawvision-ai",
+  "imagenet-vision",
+  "house-price-prediction",
+  "deep-sentinel",
+  "polyglot-proxy-agent",
+  "climate-guardian-ai",
+  "friendly-wellness",
+  "interview-ai",
+  "ai-startup-studio",
+  "my-mvp-agent",
+  "fantasy-character-generator",
+  "ai-dental-chatbot-automation",
+  "fintech-ai",
+  "airbnb-price-prediction",
+  "car-price-prediction",
+  "logistic-regression-visualizer",
+  "smart-laptop-price-predictor",
+  "offercraft-ai",
+  "ipl-win-probability-predictor",
+  "loanlens",
+  "ai-workplace-productivity",
+  "ai-startup-valuation-predictor",
+  "ai-resume-screening-automation",
+  "smiledental",
+  "ai-dental-appointment-automation",
+  "postify-app",
+  "postify-website",
+  "human-atlas",
+  "notebook",
+  "hitlist",
+  "devstack-hub",
+  "flyrank-internship-website",
+  "ai-fluency-flyrank",
+  "project-archive",
+  "portfolio-v1",
+  "roboto",
+  "lumora",
+  "ml-research-website",
+  "ev-battery-rul",
+  "household-electricity-forecaster",
+  "sms-email-spam-classifier",
+  "ml-learning-topics",
+  "gre-admission-prediction",
+  "mnist-classification-ann",
+  "diabetes-risk-predictor",
+  "digit-recognizer-pca",
+]);
+
+export function isNewlyAddedProject(project: Project): boolean {
+  return !EXISTING_PROJECT_IDS.has(project.id);
+}
+
+/** Puts newly added projects first, keeping original order for existing items */
+export function sortWithNewFirst(projects: Project[]): Project[] {
+  const newlyAdded = projects.filter(isNewlyAddedProject);
+  const existing = projects.filter((p) => !isNewlyAddedProject(p));
+  return [...newlyAdded, ...existing];
+}
+
+/** Automatically puts any newly added projects + featured builds into "The latest." */
+export function getLatestShelfProjects(projects: Project[]): Project[] {
+  const newlyAdded = projects.filter(
+    (p) => isNewlyAddedProject(p) || (p.latest && !DEFAULT_LATEST_IDS.includes(p.id))
+  );
+  const defaults = DEFAULT_LATEST_IDS.map((id) =>
+    projects.find((p) => p.id === id)
+  ).filter((p): p is Project => Boolean(p));
+  return [...newlyAdded, ...defaults];
+}
 

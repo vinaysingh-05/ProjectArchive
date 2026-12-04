@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { ArrowUpRight, Archive, Check, Clock, Github, X } from "lucide-react";
+import { ArrowUpRight, Check, Clock, Github, X } from "lucide-react";
 import type { Project, ProjectStatus } from "../data/projects";
 
 interface ProjectDetailModalProps {
@@ -16,18 +16,10 @@ export function StatusPill({ status }: { status: ProjectStatus }) {
       </span>
     );
   }
-  if (status === "In Progress") {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F5F5F7] px-2.5 py-0.5 text-[11px] font-medium text-[#1D1D1F]">
-        <Clock className="h-3 w-3 text-[#0066CC]" aria-hidden="true" />
-        <span>In Progress</span>
-      </span>
-    );
-  }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F5F5F7] px-2.5 py-0.5 text-[11px] font-medium text-[#86868B]">
-      <Archive className="h-3 w-3 text-[#86868B]" aria-hidden="true" />
-      <span>Archived</span>
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F5F5F7] px-2.5 py-0.5 text-[11px] font-medium text-[#1D1D1F]">
+      <Clock className="h-3 w-3 text-[#0066CC]" aria-hidden="true" />
+      <span>In Progress</span>
     </span>
   );
 }
