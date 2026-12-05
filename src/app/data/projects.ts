@@ -803,6 +803,21 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     thumbnail: "/digits.png",
     featured: false,
   },
+  {
+    id: "bookverse-hybrid-recommender",
+    title: "BookVerse AI (Hybrid Book Recommender)",
+    category: "Machine Learning",
+    type: "Clustering",
+    status: "Completed",
+    description:
+      "Hybrid book recommendation and market segmentation engine combining Optuna-tuned K-Means clustering with TF-IDF + TruncatedSVD cosine similarity across 10,000+ books.",
+    technologies: ["Python", "scikit-learn", "Optuna", "TF-IDF", "TruncatedSVD", "Streamlit"],
+    subcategories: ["Hybrid Recommender", "Unsupervised Clustering", "Hyperparameter Tuning"],
+    githubUrl: "https://github.com/vinaysingh-05/BookVerse",
+    demoUrl: "https://bookverse-mnrhbelfr5myoxdj4zda28.streamlit.app/", // Replace with your deployed Streamlit URL
+    thumbnail: "/bookverse.png", // Save your light/dark architecture diagram or app screenshot as public/bookverse.png
+    featured: false,
+  },
 ];
 
 export const PROJECTS: Project[] = RAW_PROJECTS.map((project, index) => ({
