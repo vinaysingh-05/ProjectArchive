@@ -825,7 +825,6 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     type: "CNN",
     status: "Completed",
     archiveCategories: ["CV"],
-    subcategories: ["Image Classification"],
     description:
       "FastAPI and deep learning computer vision API predicting age, gender, and ethnicity from facial images using ResNet-50 transfer learning and TensorFlow.",
     technologies: ["Python", "TensorFlow", "Keras", "Hugging Face", "UTKFace", "FastAPI", "Render"],
@@ -833,6 +832,21 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     demoUrl: "https://facevision-ai-17wp.onrender.com/",
     thumbnail: "/facevision ai.jpg",
     featured: false,
+  },
+  {
+    id: "facevision-era",
+    title: "FaceVision Era",
+    category: "Deep Learning",
+    type: "CNN",
+    status: "Completed",
+    archiveCategories: ["CV"],
+    description:
+      "Interactive React + TypeScript web studio for FaceVision AI — real-time Age, Gender, and Ethnicity estimation powered by ResNet50 Multi-Task Learning, FastAPI, and LiteRT.",
+    technologies: ["typescript", "Keras", "FastAPI", "OpenCV", "LiteRT", "Hugging Face", "Docker"],
+    githubUrl: "https://github.com/vinaysingh-05/FaceVision-Era-website",
+    demoUrl: "https://facevisionera.vercel.app/#hero",
+    thumbnail: "/face vsion ai.png",
+    featured: true,
   },
 ];
 
