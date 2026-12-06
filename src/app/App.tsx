@@ -68,7 +68,19 @@ const LATEST_CARD_THEMES: Record<string, { bg: string; dark?: boolean }> = {
   "deep-sentinel": { bg: "bg-[#FCECE8]" },
   "polyglot-proxy-agent": { bg: "bg-[#1D1D1F]", dark: true },
   "climate-guardian-ai": { bg: "bg-[#EEF2F6]" },
+  "interview-ai": { bg: "bg-[#E8F4FA]" },
+  "ai-startup-studio": { bg: "bg-[#FDF3E7]" },
+  "facevision-ai": { bg: "bg-[#EEF0FB]" },
+  "bookverse-hybrid-recommender": { bg: "bg-[#E7F4EC]" },
 };
+
+const FALLBACK_EDITORIAL_THEMES = [
+  { bg: "bg-[#E6F1FD]" },
+  { bg: "bg-[#EFEAFB]" },
+  { bg: "bg-[#E6F3EC]" },
+  { bg: "bg-[#FCECE8]" },
+  { bg: "bg-[#FDF3E7]" },
+];
 
 const TECH_DOT_COLORS = ["bg-[#1D1D1F]", "bg-[#0066CC]", "bg-[#86868B]", "bg-[#16803C]"];
 
@@ -105,12 +117,16 @@ function TechOverflowRow({ technologies }: { technologies: string[] }) {
 /** Tall tinted editorial card matching "The latest." Apple Store cards */
 function LatestEditorialCard({
   project,
+  index = 0,
   onInspect,
 }: {
   project: Project;
+  index?: number;
   onInspect: (p: Project) => void;
 }) {
-  const theme = LATEST_CARD_THEMES[project.id] ?? { bg: "bg-white" };
+  const theme =
+    LATEST_CARD_THEMES[project.id] ??
+    FALLBACK_EDITORIAL_THEMES[index % FALLBACK_EDITORIAL_THEMES.length];
   const isDark = Boolean(theme.dark);
 
   return (
@@ -403,6 +419,11 @@ export default function App() {
     };
   }, []);
 
+  const featuredProjects = useMemo(
+    () => PROJECTS.filter((p) => p.featured),
+    []
+  );
+
   const latestProjects = useMemo(() => getLatestShelfProjects(PROJECTS), []);
 
   const mlAndDlProjects = useMemo(
@@ -535,7 +556,8 @@ export default function App() {
   };
 
   const navLinks = [
-    { label: "Work", href: "#work" },
+    { label: "Featured", href: "#featured" },
+    { label: "Latest", href: "#work" },
     { label: "ML & DL", href: "#ml-dl" },
     { label: "Applied AI", href: "#applied-ai" },
     { label: "Automation", href: "#automation-web" },
@@ -690,7 +712,7 @@ export default function App() {
                 </p>
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   <a
-                    href="#work"
+                    href="#featured"
                     className="inline-flex h-[40px] items-center justify-center rounded-lg bg-[#1D1D1F] px-5 text-[14px] font-medium text-white transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#333336] hover:shadow-[0_6px_16px_rgba(0,0,0,0.12)] active:translate-y-0"
                   >
                     Explore projects
@@ -802,25 +824,51 @@ export default function App() {
           </div>
         </section>
 
-        {/* 5. Shelf 1: "The latest." (Featured Editorial Carousel) */}
+        {/* 5. Shelf 1: "Featured." (Upper section showing featured = true projects) */}
+        <StoreShelf
+          id="featured"
+          title="Featured."
+          subtitle="Flagship builds selected across computer vision, routing, and generative AI."
+        >
+          <ShelfIntroCard
+            eyebrow="Featured"
+            title="Featured projects."
+            description="Highlighted builds across ResNet-50 vision, LLM proxy routing, and generative web applications."
+            bgClass="bg-[#1D1D1F]"
+            dark
+            thumbnail="/intro section assets/Featured project.png"
+            onClick={() => filterArchiveAndScroll("All Projects")}
+          />
+          {featuredProjects.map((project, idx) => (
+            <LatestEditorialCard
+              key={project.id}
+              project={project}
+              index={idx}
+              onInspect={setSelectedProject}
+            />
+          ))}
+        </StoreShelf>
+
+        {/* 6. Shelf 2: "The latest." (Automatically shows newly added projects first) */}
         <StoreShelf
           id="work"
           title="The latest."
-          subtitle="Newest additions and featured builds shipped from code to live app."
+          subtitle="Newest additions and recent builds fetched automatically."
         >
           <ShelfIntroCard
             eyebrow="The latest"
             title="Latest projects."
-            description="Freshly added builds and standout releases across AI, machine learning, automation, and web engineering."
+            description="Freshly added builds automatically appear first here alongside recent AI, ML, and engineering work."
             bgClass="bg-[#0A4D8C]"
             dark
             thumbnail="/intro section assets/Core AI & ML builds..jpg"
             onClick={() => filterArchiveAndScroll("All Projects")}
           />
-          {latestProjects.map((project) => (
+          {latestProjects.map((project, idx) => (
             <LatestEditorialCard
               key={project.id}
               project={project}
+              index={idx}
               onInspect={setSelectedProject}
             />
           ))}

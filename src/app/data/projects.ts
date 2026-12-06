@@ -100,7 +100,7 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     githubUrl: "https://github.com/vinaysingh-05/PawVision-AI-CNN",
     demoUrl: "https://pawvision-ai-cnn-oh6neooq3oc3hkxxqxgxsk.streamlit.app/",
     thumbnail: "/pawvision.png",
-    featured: true,
+    featured: false,
     featuredDetails: {
       problem:
         "Demonstrate end-to-end convolutional image classification from model training to an accessible browser interface.",
@@ -146,7 +146,7 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     githubUrl: "https://github.com/vinaysingh-05/House-price-prediction-App/tree/main",
     demoUrl: "https://house-price-prediction-app-hix54k2x6btekcoq7mdvep.streamlit.app/",
     thumbnail: "/house-price.png",
-    featured: true,
+    featured: false,
     featuredDetails: {
       problem:
         "Estimate property market prices consistently from structural, quality, and geographic attributes.",
@@ -170,7 +170,7 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     githubUrl: "https://github.com/vinaysingh-05/Deep-Sentinel-AI-Paper-Detector",
     demoUrl: "https://deep-sentinel-ai-paper-detector-ptvlbvvzqneebvnvatekbk.streamlit.app/",
     thumbnail: "/ai paper.jpg",
-    featured: true,
+    featured: false,
     featuredDetails: {
       problem:
         "Provide interpretable signals when inspecting preprints and research drafts for synthetic AI-generated text.",
@@ -196,7 +196,7 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     githubUrl: "https://github.com/vinaysingh-05/POLYGLOT-PROXY-WEBSITE",
     demoUrl: "https://polyglot-proxy-website.vercel.app/",
     thumbnail: "/landing page.png",
-    featured: false,
+    featured: true,
   },
   {
     id: "climate-guardian-ai",
@@ -244,7 +244,7 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     githubUrl: "https://github.com/vinaysingh-05/InterviewAI",
     demoUrl: "https://ai-interview-question-generator-chi.vercel.app/",
     thumbnail: "/interviewAI.png",
-    featured: false,
+    featured: true,
   },
   {
     id: "ai-startup-studio",
@@ -260,7 +260,7 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     githubUrl: "https://github.com/vinaysingh-05/AI-Startup-Studio",
     demoUrl: "https://ai-startup-studio-five.vercel.app/",
     thumbnail: "/AI Startup Studio.png",
-    featured: false,
+    featured: true,
   },
   {
     id: "my-mvp-agent",
@@ -818,6 +818,22 @@ const RAW_PROJECTS: Array<Omit<Project, "projectUrl" | "order">> = [
     thumbnail: "/bookverse.png", // Save your light/dark architecture diagram or app screenshot as public/bookverse.png
     featured: false,
   },
+  {
+    id: "facevision-ai",
+    title: "FaceVision AI",
+    category: "Deep Learning",
+    type: "CNN",
+    status: "Completed",
+    archiveCategories: ["CV"],
+    subcategories: ["Image Classification"],
+    description:
+      "FastAPI and deep learning computer vision API predicting age, gender, and ethnicity from facial images using ResNet-50 transfer learning and TensorFlow.",
+    technologies: ["Python", "TensorFlow", "Keras", "Hugging Face", "UTKFace", "FastAPI", "Render"],
+    githubUrl: "https://github.com/vinaysingh-05/FaceVision-AI",
+    demoUrl: "https://facevision-ai-17wp.onrender.com/",
+    thumbnail: "/facevision ai.jpg",
+    featured: false,
+  },
 ];
 
 export const PROJECTS: Project[] = RAW_PROJECTS.map((project, index) => ({
@@ -892,10 +908,8 @@ export function matchesArchiveHierarchy(
 
 const DEFAULT_LATEST_IDS = [
   "pawvision-ai",
-  "imagenet-vision",
   "house-price-prediction",
   "deep-sentinel",
-  "polyglot-proxy-agent",
   "climate-guardian-ai",
 ];
 
@@ -934,6 +948,7 @@ const EXISTING_PROJECT_IDS = new Set([
   "flyrank-internship-website",
   "ai-fluency-flyrank",
   "project-archive",
+  "Projecti-fy",
   "portfolio-v1",
   "roboto",
   "lumora",
@@ -959,11 +974,13 @@ export function sortWithNewFirst(projects: Project[]): Project[] {
   return [...newlyAdded, ...existing];
 }
 
-/** Automatically puts any newly added projects + featured builds into "The latest." */
+/** Automatically puts newly added projects first (newest at front), followed by defaults */
 export function getLatestShelfProjects(projects: Project[]): Project[] {
-  const newlyAdded = projects.filter(
-    (p) => isNewlyAddedProject(p) || (p.latest && !DEFAULT_LATEST_IDS.includes(p.id))
-  );
+  const newlyAdded = projects
+    .filter(
+      (p) => isNewlyAddedProject(p) || (p.latest && !DEFAULT_LATEST_IDS.includes(p.id))
+    )
+    .sort((a, b) => b.order - a.order);
   const defaults = DEFAULT_LATEST_IDS.map((id) =>
     projects.find((p) => p.id === id)
   ).filter((p): p is Project => Boolean(p));
